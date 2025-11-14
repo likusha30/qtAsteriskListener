@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/handset.svg</file>
+        <file>icons/phone_green.png</file>
+    </qresource>
+</RCC>
