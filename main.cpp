@@ -2,10 +2,21 @@
 
 #include <QApplication>
 #include <QIcon>
+#include <QLockFile>
 
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+
+    QLockFile lockFile(QDir::temp().absoluteFilePath("vrsCallListener.lock"));
+
+    if (!lockFile.tryLock(100))
+    {
+        return 1;
+    }
+
+    QApplication::setOrganizationName("vysota-rs");
+    QApplication::setApplicationName("vrsCallListener");
 
     // Проверяем, поддерживается ли системный трей
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {

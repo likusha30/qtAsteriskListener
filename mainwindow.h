@@ -1,7 +1,8 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include "timepopup.h"
+#include "callPopup.h"
+#include "vrswebsocketclient.h"
 
 #include <QMainWindow>
 #include <QSystemTrayIcon>
@@ -24,26 +25,17 @@ public:
 protected:
     void closeEvent(QCloseEvent *event) override;
     void changeEvent(QEvent *event) override;
-    // WebSocket event handlers
-    void onWebSocketConnected();
-    void onWebSocketDisconnected();
-    void onWebSocketError(const QString &errorString);
-    void onWebSocketTextMessageReceived(const QString &message);
 
 private slots:
     void iconActivated(QSystemTrayIcon::ActivationReason reason);
     void showWindow();
     void quitApplication();
-
-    // Popup timer handlers
-    void showTimePopup();
-    void hideTimePopup();
+    void callMessageReceived(const QString &message);
 
 private:
     void createTrayIcon();
     void createActions();
     void setVisible(bool visible) override;
-
     Ui::MainWindow *ui;
 
     QAction *minimizeAction;
@@ -53,12 +45,7 @@ private:
 
     QSystemTrayIcon *trayIcon;
     QMenu *trayIconMenu;
-
-    QWebSocket webSocket;
-
-    // Popup timers and window
-    QTimer *popupTimer;
-    QTimer *hideTimer;
-    TimePopup *timePopup;
+    VrsWebSocketClient *client;
+    CallPopup *callPopup;
 };
 #endif // MAINWINDOW_H

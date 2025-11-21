@@ -6,6 +6,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Websockets)
+find_package(Qt6 REQUIRED COMPONENTS Core)
 
 qt_standard_project_setup()
 
@@ -15,10 +16,13 @@ qt_add_executable(vrsCallListener
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
-    timepopup.cpp
-    timepopup.h
-    timepopup.ui
+    callPopup.cpp
+    callPopup.h
+    callPopup.ui
+
     resorces.qrc
+    vrswebsocketclient.h vrswebsocketclient.cpp
+
 )
 
 target_link_libraries(vrsCallListener
@@ -27,8 +31,13 @@ target_link_libraries(vrsCallListener
         Qt::Widgets
         Qt6::WebSockets
 )
+target_link_libraries(vrsCallListener PRIVATE Qt6::Core)
 
 include(GNUInstallDirs)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    set_target_properties(vrsCallListener PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 
 install(TARGETS vrsCallListener
     BUNDLE  DESTINATION .

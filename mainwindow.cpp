@@ -5,79 +5,44 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QIcon>
+#include <QJsonDocument>
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), ui(new Ui::MainWindow), webSocket("exxxxx.com", QWebSocketProtocol::VersionLatest, this) {
+    : QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
-
+    callPopup = new CallPopup(nullptr);
     createActions();
     createTrayIcon();
 
     connect(trayIcon, &QSystemTrayIcon::activated, this, &MainWindow::iconActivated);
-
-    // Initialize WebSocket connection
-    connect(&webSocket, &QWebSocket::connected, this, &MainWindow::onWebSocketConnected);
-    connect(&webSocket, &QWebSocket::disconnected, this, &MainWindow::onWebSocketDisconnected);
-    connect(&webSocket, &QWebSocket::textMessageReceived, this, &MainWindow::onWebSocketTextMessageReceived);
-
-    // Connect to WebSocket server
-    webSocket.open(QUrl(QStringLiteral("wss://echo.websocket.org")));
-    qDebug() << "WebSocket opened";
-
-    // Initialize popup timers
-    popupTimer = new QTimer(this);
-    hideTimer = new QTimer(this);
-    timePopup = new TimePopup(nullptr);
-
-    connect(popupTimer, &QTimer::timeout, this, &MainWindow::showTimePopup);
-    connect(hideTimer, &QTimer::timeout, this, &MainWindow::hideTimePopup);
-
-    // Start popup timer to show popup every minute (60000 ms)
-    popupTimer->start(10000);
-
     trayIcon->show();
+
+    client = new VrsWebSocketClient(this);
+    connect(client, &VrsWebSocketClient::receiveMessage, this, &MainWindow::callMessageReceived);
 }
 
 MainWindow::~MainWindow() {
     // Hide the time popup if it's visible
-    if (timePopup) {
-        timePopup->hide();
-    }
-    webSocket.close();
-    delete webSocket;
+    if (callPopup) {
+        callPopup->hide();
+    }    
+    delete client;
+    delete callPopup;
     delete ui;
 }
 
-void MainWindow::onWebSocketConnected() {
-    qDebug() << "WebSocket connected";
-    webSocket.sendTextMessage(QStringLiteral("hello"));}
+void MainWindow::callMessageReceived(const QString &message) {
+    QJsonDocument messageDocument = QJsonDocument::fromJson(message.toUtf8());
+    QJsonObject messageJson = messageDocument.object();
 
-void MainWindow::onWebSocketDisconnected() {
-    qDebug() << "WebSocket disconnected";
-    // Attempt to reconnect after a delay
-    // QTimer::singleShot(5000, [this]() {
-    //     webSocket->open(QUrl(QStringLiteral("ws://localhost:9999")));
-    // });
-}
-
-void MainWindow::onWebSocketError(const QString &errorString) {
-    qDebug() << "WebSocket error:" << errorString;
-}
-
-void MainWindow::onWebSocketTextMessageReceived(const QString &message) {
-    qDebug() << "WebSocket message received:" << message;
-}
-
-void MainWindow::showTimePopup() {
-    timePopup->showTime();
-    // Start hide timer to hide popup after 10 seconds (10000 ms)
-    hideTimer->start(3000);
-}
-
-void MainWindow::hideTimePopup() {
-    timePopup->hide();
-    // Stop the hide timer
-    hideTimer->stop();
+    if (messageJson.contains("active")) {
+        bool callActive = messageJson["active"].toBool(false);
+        if (callActive) {
+            callPopup->onCallStart(message);
+            return;
+        }
+    }
+    callPopup->hide();
 }
 
 void MainWindow::setVisible(bool visible) {
